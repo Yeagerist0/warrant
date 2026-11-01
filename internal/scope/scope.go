@@ -132,7 +132,8 @@ func (s *Scope) validate() error {
 // apex is frequently a different application with a different owner. If you
 // want the apex, list it.
 func hostMatches(pattern, host string) bool {
-	pattern, host = strings.ToLower(pattern), strings.ToLower(host)
+	pattern = strings.TrimSuffix(strings.ToLower(pattern), ".")
+	host = strings.TrimSuffix(strings.ToLower(host), ".")
 	if !strings.HasPrefix(pattern, "*.") {
 		return pattern == host
 	}
@@ -279,7 +280,8 @@ func note(r Rule) string {
 // resolves to 127.0.0.1" -- including one that resolves there only after
 // Check already granted the request, the DNS-rebinding shape.
 func isPrivateHost(host string) bool {
-	if strings.EqualFold(host, "localhost") {
+	normalized := strings.TrimSuffix(strings.ToLower(host), ".")
+	if normalized == "localhost" {
 		return true
 	}
 	ip := net.ParseIP(host)

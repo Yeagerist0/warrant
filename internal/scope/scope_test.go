@@ -223,3 +223,14 @@ func TestEmptyPortsMeansAnyPort(t *testing.T) {
 		t.Errorf("a rule with no ports should still match any port: %v", d)
 	}
 }
+
+func TestTrailingDotDoesNotBypassDenyOrLocalhost(t *testing.T) {
+	s := testScope()
+	if d := s.Check("GET", mustURL(t, "https://admin.example.com./")); d.Allowed {
+		t.Errorf("trailing dot must not bypass deny rule: %v", d)
+	}
+	s.Allow = append(s.Allow, Rule{Host: "localhost."})
+	if d := s.Check("GET", mustURL(t, "http://localhost./")); d.Allowed {
+		t.Errorf("trailing dot localhost. must be blocked when allow_private is off: %v", d)
+	}
+}
