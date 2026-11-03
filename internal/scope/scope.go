@@ -291,12 +291,20 @@ func isPrivateHost(host string) bool {
 	return isPrivateIP(ip)
 }
 
+var cgnatCIDR = func() *net.IPNet {
+	_, netw, _ := net.ParseCIDR("100.64.0.0/10")
+	return netw
+}()
+
 // isPrivateIP is the address-level half of the private-target check, shared
 // by isPrivateHost (an IP literal in the URL) and ResolvedIPAllowed (an IP a
 // DNS name resolved to).
 func isPrivateIP(ip net.IP) bool {
+	if ip == nil {
+		return true
+	}
 	return ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() ||
-		ip.IsMulticast() || ip.IsUnspecified()
+		ip.IsMulticast() || ip.IsUnspecified() || cgnatCIDR.Contains(ip)
 }
 
 // ResolvedIPAllowed reports whether ip is permitted to be dialed, given

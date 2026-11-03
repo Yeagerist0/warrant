@@ -1,6 +1,7 @@
 package scope
 
 import (
+	"net"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -232,5 +233,18 @@ func TestTrailingDotDoesNotBypassDenyOrLocalhost(t *testing.T) {
 	s.Allow = append(s.Allow, Rule{Host: "localhost."})
 	if d := s.Check("GET", mustURL(t, "http://localhost./")); d.Allowed {
 		t.Errorf("trailing dot localhost. must be blocked when allow_private is off: %v", d)
+	}
+}
+
+func TestResolvedIPAllowed_BlocksCGNATAndMetadata(t *testing.T) {
+	s := testScope()
+	blocked := []string{"100.64.0.1", "169.254.169.254", "::ffff:127.0.0.1", "fe80::1"}
+	for _, raw := range blocked {
+		if s.ResolvedIPAllowed(net.ParseIP(raw)) {
+			t.Errorf("ResolvedIPAllowed(%s) = true, want false", raw)
+		}
+	}
+	if !s.ResolvedIPAllowed(net.ParseIP("93.184.216.34")) {
+		t.Error("ResolvedIPAllowed(93.184.216.34) = false, want true")
 	}
 }
