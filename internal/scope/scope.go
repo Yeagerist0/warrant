@@ -111,9 +111,17 @@ func (s *Scope) validate() error {
 		if strings.Contains(h, "*") && (!strings.HasPrefix(h, "*.") || len(h) <= 2 || strings.Contains(h[2:], "*") || strings.HasPrefix(h[2:], ".")) {
 			return fmt.Errorf("rule %d: wildcard must be a leading label, e.g. *.example.com, got %q", i, h)
 		}
-		for _, path := range r.Paths {
-			if !strings.HasPrefix(path, "/") {
-				return fmt.Errorf("rule %d has path %q that must start with /", i, path)
+		for _, p := range r.Paths {
+			if !strings.HasPrefix(p, "/") {
+				return fmt.Errorf("rule %d has path %q that must start with /", i, p)
+			}
+			if strings.ContainsAny(p, "?#") {
+				return fmt.Errorf("rule %d path %q must not contain query or fragment delimiters", i, p)
+			}
+		}
+		for _, m := range r.Methods {
+			if strings.TrimSpace(m) == "" {
+				return fmt.Errorf("rule %d contains an empty HTTP method", i)
 			}
 		}
 		for _, port := range r.Ports {

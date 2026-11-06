@@ -172,6 +172,8 @@ func TestLoadRejectsUnsafeScopeFiles(t *testing.T) {
 		{"star.json", `{"engagement":"x","authority":"y","allow":[{"host":"*"}]}`, "bare wildcard"},
 		{"midstar.json", `{"engagement":"x","authority":"y","allow":[{"host":"api.*.com"}]}`, "non-leading wildcard"},
 		{"typo.json", `{"engagement":"x","authority":"y","allowed":[{"host":"a.com"}]}`, "typo'd key would authorize nothing"},
+		{"badpath.json", `{"engagement":"x","authority":"y","allow":[{"host":"a.com","paths":["/v1?x=1"]}]}`, "query in path rule"},
+		{"emptymethod.json", `{"engagement":"x","authority":"y","allow":[{"host":"a.com","methods":[" "]}]}`, "blank HTTP method"},
 	}
 	for _, c := range cases {
 		if _, err := Load(write(c.name, c.body)); err == nil {
