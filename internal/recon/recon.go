@@ -74,6 +74,9 @@ func (c *Crawler) Crawl(ctx context.Context, seeds []string) error {
 
 	fetched := 0
 	for len(queue) > 0 {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		if fetched >= c.MaxPages {
 			c.event("page limit (%d) reached; stopping", c.MaxPages)
 			break
@@ -85,6 +88,7 @@ func (c *Crawler) Crawl(ctx context.Context, seeds []string) error {
 		if err != nil {
 			continue
 		}
+		u.Fragment = ""
 		// Pre-filter: don't even enqueue a fetch we know is out of scope.
 		if d := c.scope.Check("GET", u); !d.Allowed {
 			continue

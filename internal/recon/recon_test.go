@@ -185,3 +185,29 @@ func TestCrawlRespectsDepthLimit(t *testing.T) {
 		t.Errorf("depth 1 should NOT reach /c: %v", paths)
 	}
 }
+
+func TestCrawlDeduplicatesFragmentSeedsAndStopsOnCancel(t *testing.T) {
+	hits := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits++
+		w.Header().Set("Content-Type", "text/html")
+		fmt.Fprint(w, `<a href="/next">next</a>`)
+	}))
+	defer srv.Close()
+
+	s := scopeForServer(t, srv.URL)
+	w := model.New()
+	c := newCrawler(t, s, w)
+	if err := c.Crawl(context.Background(), []string{srv.URL + "/page#one", srv.URL + "/page#two"}); err != nil {
+		t.Fatal(err)
+	}
+	if hits != 2 {
+		t.Errorf("expected 2 requests (/page once + /next once), got %d", hits)
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if err := c.Crawl(ctx, []string{srv.URL + "/after"}); err == nil {
+		t.Fatal("expected context cancellation error from Crawl")
+	}
+}
