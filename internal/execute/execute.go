@@ -75,6 +75,10 @@ func New(c *egress.Client, p Policy) *Executor {
 func (e *Executor) Run(ctx context.Context, actions []plan.Action) []Result {
 	out := make([]Result, 0, len(actions))
 	for _, a := range actions {
+		if err := ctx.Err(); err != nil {
+			out = append(out, Result{Action: a, Skipped: true, SkipReason: err.Error()})
+			continue
+		}
 		out = append(out, e.runOne(ctx, a))
 	}
 	return out

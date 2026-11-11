@@ -47,6 +47,25 @@ func TestUnsafeActionIsSkipped(t *testing.T) {
 	}
 }
 
+func TestCancelledContextSkipsActionsWithoutRequests(t *testing.T) {
+	var hit bool
+	srv := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { hit = true }))
+	defer srv.Close()
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	res := execFor(t, scopeFor(t, srv.URL)).Run(ctx, []plan.Action{{
+		Kind: plan.MissingAuth, Method: "GET", URL: srv.URL + "/admin", Safe: true,
+	}})
+	if hit {
+		t.Fatal("cancelled context still issued HTTP request")
+	}
+	if len(res) != 1 || !res[0].Skipped {
+		t.Fatalf("expected skipped result on cancelled context, got %+v", res)
+	}
+}
+
 // The star case: a tampered id that exposes a distinct object is a real
 // primitive, but the ledger must BLOCK it because reachability (is it someone
 // else's object?) was never established. This is the anti-overclaim thesis.
