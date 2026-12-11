@@ -243,6 +243,32 @@ func TestSafeDialContext_HostnameResolvingToPrivateIPIsAllowedWhenAllowPrivate(t
 	}
 }
 
+func TestDo_NormalizesMethodAndHandlesNilContext(t *testing.T) {
+	var seenMethods []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		seenMethods = append(seenMethods, r.Method)
+		w.WriteHeader(200)
+	}))
+	defer srv.Close()
+
+	rec := &recorder{}
+	c := New(scopeFor(t, srv.URL), rec)
+
+	if _, err := c.Do(nil, " post ", srv.URL+"/a", nil); err != nil {
+		t.Fatalf("Do(nil, post): %v", err)
+	}
+	if _, err := c.Do(context.Background(), "  ", srv.URL+"/b", nil); err != nil {
+		t.Fatalf("Do(empty method): %v", err)
+	}
+
+	if len(seenMethods) != 2 || seenMethods[0] != "POST" || seenMethods[1] != "GET" {
+		t.Fatalf("server saw methods %v, want [POST GET]", seenMethods)
+	}
+	if len(rec.got) < 3 || !strings.HasPrefix(rec.got[0], "ALLOW POST") || !strings.HasPrefix(rec.got[2], "ALLOW GET") {
+		t.Fatalf("audit trail = %v, want ALLOW POST ... and ALLOW GET ...", rec.got)
+	}
+}
+
 func asOOS(err error, target **OutOfScopeError) bool {
 	if e, ok := err.(*OutOfScopeError); ok {
 		*target = e

@@ -19,6 +19,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"strings"
 	"sync"
 	"time"
 
@@ -210,6 +211,13 @@ func (c *Client) throttle(ctx context.Context) error {
 
 // Do issues a request, following redirects only while every hop stays in scope.
 func (c *Client) Do(ctx context.Context, method string, raw string, body io.Reader) (*Response, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	method = strings.ToUpper(strings.TrimSpace(method))
+	if method == "" {
+		method = http.MethodGet
+	}
 	u, err := url.Parse(raw)
 	if err != nil {
 		return nil, fmt.Errorf("parse %q: %w", raw, err)
