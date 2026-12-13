@@ -147,3 +147,25 @@ func TestPriorityOrdering(t *testing.T) {
 		}
 	}
 }
+
+func TestPlanHandlesNilWorldAndNormalizesFormMethods(t *testing.T) {
+	if got := Plan(nil); len(got) != 0 {
+		t.Fatalf("Plan(nil) = %v, want empty", got)
+	}
+
+	w := model.New()
+	obs(w, "GET", "https://x.com/search", 200)
+	w.RecordForm(model.Form{Page: "https://x.com/search", Action: "https://x.com/search", Method: "", Inputs: []string{"q"}})
+	w.RecordForm(model.Form{Page: "https://x.com/search", Action: "https://x.com/search", Method: "get", Inputs: []string{"q"}})
+	w.RecordForm(model.Form{Page: "https://x.com/contact", Action: "https://x.com/contact", Method: " post ", Inputs: []string{"msg"}})
+
+	var forms []Action
+	for _, a := range Plan(w) {
+		if strings.HasPrefix(a.ID, "form:") {
+			forms = append(forms, a)
+		}
+	}
+	if len(forms) != 1 || forms[0].Method != "POST" {
+		t.Fatalf("forms = %+v, want single normalized POST form", forms)
+	}
+}

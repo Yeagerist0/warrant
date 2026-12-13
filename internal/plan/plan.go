@@ -67,6 +67,9 @@ type Action struct {
 // Plan reads the world model and returns proposed actions, highest priority
 // first, de-duplicated by ID.
 func Plan(w *model.World) []Action {
+	if w == nil {
+		return nil
+	}
 	var actions []Action
 	seen := map[string]bool{}
 	add := func(a Action) {
@@ -160,7 +163,8 @@ func Plan(w *model.World) []Action {
 	// form's fields are just query params (recon already captured those), so we
 	// focus on non-GET forms and surface them as method/auth context.
 	for _, f := range w.Forms() {
-		if f.Method == "GET" {
+		method := strings.ToUpper(strings.TrimSpace(f.Method))
+		if method == "" || method == "GET" {
 			continue
 		}
 		hasSecret := false
@@ -170,7 +174,7 @@ func Plan(w *model.World) []Action {
 			}
 		}
 		pri := 40
-		rationale := fmt.Sprintf("form submits %s to %s (fields: %s)", f.Method, f.Action, strings.Join(f.Inputs, ", "))
+		rationale := fmt.Sprintf("form submits %s to %s (fields: %s)", method, f.Action, strings.Join(f.Inputs, ", "))
 		if hasSecret {
 			pri = 50
 			rationale = "authentication form; handle credentials via the operator, never auto-fill -- " + rationale
@@ -179,7 +183,7 @@ func Plan(w *model.World) []Action {
 			ID:        "form:" + f.Key(),
 			Kind:      MethodProbe,
 			Priority:  pri,
-			Method:    f.Method,
+			Method:    method,
 			URL:       f.Action,
 			Safe:      false, // submitting a form changes state
 			Rationale: rationale,
