@@ -1,6 +1,9 @@
 package evidence
 
-import "testing"
+import (
+	"encoding/json"
+	"testing"
+)
 
 func proven(id string, k Kind, s Severity) Claim {
 	return Claim{
@@ -163,4 +166,26 @@ func contains(hay, needle string) bool {
 		}
 		return false
 	})()
+}
+
+func TestReview_NilFindingNegativeReplaysAndTrimmedJSON(t *testing.T) {
+	var nilFinding *Finding
+	if v := nilFinding.Review(DefaultPolicy()); v.Reportable || len(v.Blocking) == 0 {
+		t.Fatalf("nil Finding should block cleanly, got %+v", v)
+	}
+
+	c := proven("P1", Primitive, High)
+	c.Exhibits = append(c.Exhibits, Exhibit{ID: "bad", Replays: -5, Control: "ctrl"})
+	if c.replays() != 2 {
+		t.Fatalf("negative replay should be ignored, got %d", c.replays())
+	}
+
+	var f Finding
+	raw := `{"title":"x","claimed":" High ","claims":[{"id":"P1","kind":" primitive ","supports":" high ","status":" observed ","exhibits":[{"id":"e1","replays":2,"control":"c"}]}]}`
+	if err := json.Unmarshal([]byte(raw), &f); err != nil {
+		t.Fatalf("trimmed enum JSON unmarshal failed: %v", err)
+	}
+	if v := f.Review(DefaultPolicy()); !v.Reportable || v.Severity != High {
+		t.Fatalf("expected reportable high finding, got %+v", v)
+	}
 }

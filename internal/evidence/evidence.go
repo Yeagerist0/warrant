@@ -106,7 +106,9 @@ type Claim struct {
 func (c Claim) replays() int {
 	n := 0
 	for _, e := range c.Exhibits {
-		n += e.Replays
+		if e.Replays > 0 {
+			n += e.Replays
+		}
 	}
 	return n
 }
@@ -128,6 +130,7 @@ func (s *Severity) UnmarshalJSON(b []byte) error {
 	if err := json.Unmarshal(b, &name); err != nil {
 		return fmt.Errorf("severity must be a string such as \"high\": %w", err)
 	}
+	name = strings.TrimSpace(name)
 	for sev, n := range sevNames {
 		if strings.EqualFold(n, name) {
 			*s = sev
@@ -144,9 +147,9 @@ func (s *Status) UnmarshalJSON(b []byte) error {
 	if err := json.Unmarshal(b, &name); err != nil {
 		return err
 	}
-	switch Status(strings.ToLower(name)) {
+	switch Status(strings.ToLower(strings.TrimSpace(name))) {
 	case Observed, Inferred, Untested, Refuted:
-		*s = Status(strings.ToLower(name))
+		*s = Status(strings.ToLower(strings.TrimSpace(name)))
 		return nil
 	}
 	return fmt.Errorf("unknown status %q (want observed, inferred, untested or refuted)", name)
@@ -157,9 +160,9 @@ func (k *Kind) UnmarshalJSON(b []byte) error {
 	if err := json.Unmarshal(b, &name); err != nil {
 		return err
 	}
-	switch Kind(strings.ToLower(name)) {
+	switch Kind(strings.ToLower(strings.TrimSpace(name))) {
 	case Primitive, Reachability, Impact:
-		*k = Kind(strings.ToLower(name))
+		*k = Kind(strings.ToLower(strings.TrimSpace(name)))
 		return nil
 	}
 	return fmt.Errorf("unknown claim kind %q (want primitive, reachability or impact)", name)
@@ -219,6 +222,10 @@ func (v Verdict) String() string {
 // claim; the only thing it can do is refuse and explain.
 func (f *Finding) Review(p Policy) Verdict {
 	var v Verdict
+	if f == nil {
+		v.Blocking = []string{"finding is nil"}
+		return v
+	}
 
 	var primitives, reaches []Claim
 	for _, c := range f.Claims {
