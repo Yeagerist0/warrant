@@ -136,3 +136,20 @@ func TestConcurrentObserveIsSafe(t *testing.T) {
 			len(w.Endpoints()), len(w.Forms()))
 	}
 }
+
+func TestMarkVisitedStripsFragmentAndObserveNormalizesMethod(t *testing.T) {
+	w := New()
+	if !w.MarkVisited("https://x.com/docs#intro") {
+		t.Fatal("first visit should return true")
+	}
+	if w.MarkVisited("https://x.com/docs#api") {
+		t.Fatal("same URL with different fragment should count as visited")
+	}
+	if w.MarkVisited("   ") {
+		t.Fatal("blank URL should not be marked visited")
+	}
+	w.Observe("  ", mustURL(t, "https://x.com/docs"), 200)
+	if got := w.Endpoints()[0].Method; got != "GET" {
+		t.Fatalf("normalized blank method = %q, want GET", got)
+	}
+}

@@ -81,12 +81,20 @@ func New() *World {
 // MarkVisited records a page as fetched and returns false if it already was.
 // Recon uses the return value to avoid re-crawling the same URL.
 func (w *World) MarkVisited(rawURL string) bool {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	if w.visited[rawURL] {
+	key := strings.TrimSpace(rawURL)
+	if u, err := url.Parse(key); err == nil && u.Scheme != "" && u.Host != "" {
+		u.Fragment = ""
+		key = u.String()
+	}
+	if key == "" {
 		return false
 	}
-	w.visited[rawURL] = true
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if w.visited[key] {
+		return false
+	}
+	w.visited[key] = true
 	return true
 }
 
@@ -96,11 +104,15 @@ func (w *World) Observe(method string, u *url.URL, status int) {
 	if u == nil {
 		return
 	}
+	normMethod := strings.ToUpper(strings.TrimSpace(method))
+	if normMethod == "" {
+		normMethod = "GET"
+	}
 	w.mu.Lock()
 	defer w.mu.Unlock()
 
 	e := &Endpoint{
-		Method:   strings.ToUpper(method),
+		Method:   normMethod,
 		Scheme:   strings.ToLower(u.Scheme),
 		Host:     strings.ToLower(u.Hostname()),
 		Path:     normalizePath(u),
